@@ -1,0 +1,32 @@
+# Settings of the headless client tool. "~" is the home folder of the user who runs the tool.
+# A file local-data/headless.toml (git-ignored), when it exists, replaces any key of this file.
+# Put the paths of your own PC there; the paths below are examples.
+
+# The bot edge of the local stack: password login (the live edge on 443 uses Discord).
+api_base = "https://login.local.blightedemu.com:8444"
+
+# The patched game copy. Never the Steam retail exe, never through Steam's own launcher.
+game_exe = "~/.local/share/Steam/steamapps/common/New World/Bin64/BlightedNewWorld.exe"
+proton = "~/.local/share/Steam/compatibilitytools.d/GE-Proton10-12/proton"
+steam_install = "~/.local/share/Steam"
+
+# Each bot gets its own Proton prefix in this folder. Never Steam's compatdata/1063730.
+prefix_root = "~/.local/share/blighted-headless-prefixes"
+
+# Each bot gets its own trace loader folder here. LD_PRELOAD splits on spaces, so this path
+# must have no space.
+trace_root = "~/.local/share/blighted-headless"
+# The folder that holds frida-gadget.so and trace-preload.so (copied per bot, never changed).
+trace_source = "~/.local/share/blighted-trace"
+# The Frida script that the gadget runs in the game (read in place, never changed).
+trace_script = "~/blighted-emu-tools/scratch-work/delaytrace/delaytrace.js"
+
+# The virtual display (gamescope, headless backend: no window on the desktop).
+width = 1280
+height = 720
+refresh = 60
+# Frames per second the game may draw (vkd3d-proton VKD3D_FRAME_RATE; 0 = no limit). The game
+# uses Direct3D 12 (Observed, Game.log "Initializing Render Module RenderD3D12").
+frame_rate_limit = 30
+# The Vulkan device gamescope composites on (vendor:device).
+vulkan_device = "1002:7550"

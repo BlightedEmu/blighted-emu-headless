@@ -1,0 +1,93 @@
+# Movement with the current gear. Keys: the client's default bindings (W A S D, space jump,
+# Shift_L dodge: the tutorial prompt shows LSHIFT, Observed). The client starts to sprint after
+# 0.85 s of running (Sprint_Delay_Timer, Observed in the movement notes), so "run" holds W for
+# less than that and "sprint" for longer. Forward and back steps take turns, so the character
+# stays near its start place.
+name = "movement"
+settle_s = 5.0
+setup = ["!god on"]
+
+[[step]]
+name = "run forward 0.6 s"
+after_s = 3.0
+actions = [{ input = "w", at_s = 0.0, hold_s = 0.6 }]
+
+[[step]]
+name = "run back 0.6 s"
+after_s = 3.0
+actions = [{ input = "s", at_s = 0.0, hold_s = 0.6 }]
+
+[[step]]
+name = "sprint forward 3 s"
+after_s = 3.0
+actions = [{ input = "w", at_s = 0.0, hold_s = 3.0 }]
+
+[[step]]
+name = "back 3 s"
+after_s = 3.0
+actions = [{ input = "s", at_s = 0.0, hold_s = 3.0 }]
+
+[[step]]
+name = "strafe left 2 s"
+after_s = 3.0
+actions = [{ input = "a", at_s = 0.0, hold_s = 2.0 }]
+
+[[step]]
+name = "strafe right 2 s"
+after_s = 3.0
+actions = [{ input = "d", at_s = 0.0, hold_s = 2.0 }]
+
+[[step]]
+name = "jump standing"
+after_s = 3.0
+actions = [{ input = "space", at_s = 0.0, hold_s = 0.1 }]
+
+[[step]]
+name = "jump while sprinting"
+after_s = 3.0
+actions = [
+  { input = "w", at_s = 0.0, hold_s = 3.0 },
+  { input = "space", at_s = 1.5, hold_s = 0.1 },
+]
+
+[[step]]
+name = "back after the jump 3 s"
+after_s = 3.0
+actions = [{ input = "s", at_s = 0.0, hold_s = 3.0 }]
+
+[[step]]
+name = "dodge standing"
+after_s = 3.0
+actions = [{ input = "Shift_L", at_s = 0.0, hold_s = 0.1 }]
+
+[[step]]
+name = "dodge forward while running"
+after_s = 3.0
+actions = [
+  { input = "w", at_s = 0.0, hold_s = 1.0 },
+  { input = "Shift_L", at_s = 0.4, hold_s = 0.1 },
+]
+
+[[step]]
+name = "dodge back while running back"
+after_s = 3.0
+actions = [
+  { input = "s", at_s = 0.0, hold_s = 1.0 },
+  { input = "Shift_L", at_s = 0.4, hold_s = 0.1 },
+]
+
+[[step]]
+name = "dodge left while strafing"
+after_s = 3.0
+actions = [
+  { input = "a", at_s = 0.0, hold_s = 1.0 },
+  { input = "Shift_L", at_s = 0.4, hold_s = 0.1 },
+]
+
+[[step]]
+name = "dodge right while strafing"
+after_s = 3.0
+actions = [
+  { input = "d", at_s = 0.0, hold_s = 1.0 },
+  { input = "Shift_L", at_s = 0.4, hold_s = 0.1 },
+]

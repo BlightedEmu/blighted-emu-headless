@@ -1,0 +1,17 @@
+# Example of local-data/headless.toml: copy this file there and set your own PC's paths.
+# local-data/ is git-ignored. Each key here replaces the same key of config/headless.toml;
+# leave out the keys that need no change.
+#
+#   cp config/headless.local.example.toml local-data/headless.toml
+
+# The patched game copy (BlightedNewWorld.exe), in your Steam library.
+game_exe = "/path/to/SteamLibrary/steamapps/common/New World/Bin64/BlightedNewWorld.exe"
+
+# The folder for the bots' own Proton prefixes. Never Steam's compatdata/1063730.
+prefix_root = "/path/to/headless-prefixes"
+
+# The movement trace script (delaytrace.js of the tools repository).
+trace_script = "/path/to/blighted-emu-tools/scratch-work/delaytrace/delaytrace.js"
+
+# The Vulkan device of your GPU for gamescope (vendor:device, see `vulkaninfo --summary`).
+# vulkan_device = "1002:7550"

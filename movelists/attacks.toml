@@ -1,0 +1,55 @@
+# Light and heavy attacks and block with the weapon in hand. Mouse: mouse1 left (attack; held
+# for a heavy attack: the tutorial prompt shows "HEAVY ATTACK (HOLD)", Observed), mouse3 right
+# (block: the tutorial prompt, Observed).
+name = "attacks"
+settle_s = 5.0
+setup = ["!god on"]
+
+[[step]]
+name = "light attack"
+after_s = 3.0
+actions = [{ input = "mouse1", at_s = 0.0, hold_s = 0.1 }]
+
+[[step]]
+name = "light attack combo of 3"
+after_s = 3.0
+actions = [
+  { input = "mouse1", at_s = 0.0, hold_s = 0.1 },
+  { input = "mouse1", at_s = 0.6, hold_s = 0.1 },
+  { input = "mouse1", at_s = 1.2, hold_s = 0.1 },
+]
+
+[[step]]
+name = "heavy attack"
+after_s = 3.0
+actions = [{ input = "mouse1", at_s = 0.0, hold_s = 1.5 }]
+
+[[step]]
+name = "block 2 s"
+after_s = 3.0
+actions = [{ input = "mouse3", at_s = 0.0, hold_s = 2.0 }]
+
+[[step]]
+name = "light attack while running"
+after_s = 3.0
+actions = [
+  { input = "w", at_s = 0.0, hold_s = 1.5 },
+  { input = "mouse1", at_s = 0.5, hold_s = 0.1 },
+]
+
+[[step]]
+name = "dodge out of a light attack"
+after_s = 3.0
+actions = [
+  { input = "mouse1", at_s = 0.0, hold_s = 0.1 },
+  { input = "s", at_s = 0.3, hold_s = 0.8 },
+  { input = "Shift_L", at_s = 0.4, hold_s = 0.1 },
+]
+
+[[step]]
+name = "heavy attack after a dodge"
+after_s = 3.0
+actions = [
+  { input = "Shift_L", at_s = 0.0, hold_s = 0.1 },
+  { input = "mouse1", at_s = 0.6, hold_s = 1.5 },
+]
