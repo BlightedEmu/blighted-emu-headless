@@ -97,20 +97,6 @@ replayed its inputs) and the snap fails. It also says whether the client ran wit
 limits. It writes `<UTC>-<list>.report.md` next to the run file. A bot report is a lead, never
 proof.
 
-## Where things go (all git-ignored)
-
-| Path | What |
-|---|---|
-| `local-data/bots/<bot>/shots/` | Screenshots |
-| `local-data/bots/<bot>/trace/<UTC>.log` | Client trace (delaytrace.js lines) |
-| `local-data/bots/<bot>/trace/<UTC>.client.log` | LIMITS, PULL and TAKEOVER lines (`hcbot/frida/client.js`) |
-| `local-data/bots/<bot>/events.jsonl` | Each single input command, with Unix times |
-| `local-data/bots/<bot>/runs/` | Move-list run files and their reports |
-| `local-data/bots/<bot>/gamescope.log` | gamescope, Proton and Wine output |
-| `prefix_root/<bot>/pfx/.../AGS/New World/Game.log` | The game's own log |
-
-Captures and traces are never uploaded or committed.
-
 ## Tests
 
 ```bash
