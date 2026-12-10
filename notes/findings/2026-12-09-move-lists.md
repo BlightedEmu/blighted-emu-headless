@@ -32,7 +32,7 @@ Set-up line `!god on`. Whether it took effect: Unknown (health 830 of 856 after 
 | dodge standing | 15 | 0.581 | 28 |
 | dodge forward while running | 29 | 0.927 | 7 |
 
-(Full table: `local-data/bots/hcbot01/runs/20261209T122924Z-movement.report.md`.)
+(Full table: `local-data/bots/<bot>/runs/20261209T122924Z-movement.report.md`.)
 
 - Every step of 14 had pulls and take-overs. Observed.
 - The enemy hit the character during the run. Hits can cause take-overs and moves of their own,

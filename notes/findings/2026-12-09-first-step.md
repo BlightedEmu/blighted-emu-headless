@@ -51,7 +51,7 @@ made-up name and entered the tutorial ship. It holds Esc to skip a cut scene, ri
 block, left button to attack, held left button for a heavy attack, left shift to dodge: the
 client took each one (screenshots `r2-*.png`).
 
-`hold hcbot01 w 2`: key down at Unix 1796786129.978, up at 1796786131.992. The trace's OWN lines
+`hold <bot> w 2`: key down at Unix 1796786129.978, up at 1796786131.992. The trace's OWN lines
 (one per 200 ms shown, trace log `20261209T030528Z.log`):
 
 | utc_ms | counter | pos x,y,z | corr |
@@ -145,7 +145,7 @@ need more of each: Unknown.
 
 ## Server set-up (reported, not checked here)
 
-- The bot account `hcbot01` has the rank `game_master` on the local stack (table `admin_rank`
+- The bot account `<bot>` has the rank `game_master` on the local stack (table `admin_rank`
   of the local `nw_global` database, given 2026-12-09 03:08 UTC). Reported by another work
   session; this project did not check it. The rank is likely read at login (Inferred), so a
   client that was logged in before then must log in again.
