@@ -1,0 +1,19 @@
+# Walk mode: go to a far place with the path finder only (no `!tp` on the way).
+# The start is the measured beach point (Observed 2026-12-09). The goal is the Monarch's Bluffs
+# Blacksmithing station, about 520 m north (Observed, town station data; z Unknown).
+name = "walk-mode"
+travel = "walk"
+setup = ["!god on", "!tp 7322.9 3120.0 46.9"]
+
+[[step]]
+name = "read the start"
+kind = "check"
+check = { read = "where", near = [7322.9, 3120.0, 46.9], within_m = 3.0 }
+
+[[step]]
+name = "walk to town"
+kind = "travel"
+to = [7391.6, 3642.9]
+mode = "walk"
+radius_m = 3.0
+check = { read = "where", away_from = [7322.9, 3120.0], beyond_m = 450.0 }

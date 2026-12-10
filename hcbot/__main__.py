@@ -8,9 +8,15 @@
   python3 -m hcbot type <bot> <text>
   python3 -m hcbot click <bot> <x> <y> [--button 3]
   python3 -m hcbot shot <bot> [<name>]    screenshot into local-data/bots/<bot>/shots/
+  python3 -m hcbot picture <shot> <name> <x> <y> <width> <height>
+                                          cut a small picture into local-data/pictures/
+  python3 -m hcbot calibrate <bot>       measure the mouse turn and the walk heading (in the world)
   python3 -m hcbot usage <bot> [<seconds>]
   python3 -m hcbot play <bot> <move list file>   play a move list; writes local-data/bots/<bot>/runs/
-  python3 -m hcbot report <run file>              the corrections of each step of a run
+  python3 -m hcbot character <bot> <name>  keep the bot's character name (for {character:<role>})
+  python3 -m hcbot scenario <bot> <scenario file> [--travel teleport|walk] [--with role=bot ...]
+                                          run a scenario; writes local-data/bots/<bot>/runs/
+  python3 -m hcbot report <run file>      a run's report (move list or scenario)
   python3 -m hcbot stop <bot>
   python3 -m hcbot sound-guard <bot>       (run by the bot's unit) keep the bot's sound muted
 """
@@ -23,17 +29,23 @@ import sys
 import time
 from pathlib import Path
 
-from . import accounts, movelist, report, session, sound, usage
+from . import accounts, body, enter, movelist, report, scenario, screen, session, sound, usage
 from .display import LEFT_BUTTON
 from .launcher_api import LauncherApi
-from .settings import load_settings
+from .pathfind import WalkMap
+from .settings import LOCAL_DATA, load_settings
 
 MEBIBYTE = 1024 * 1024
 DEFAULT_USAGE_INTERVAL_S = 10.0
 EVENTS_FILE = "events.jsonl"
 RUNS_FOLDER = "runs"
+SHOTS_FOLDER = "shots"
+WALK_MAPS_FOLDER = LOCAL_DATA / "walkmap"
+WALK_MAP_SUFFIX = ".json"
 RUN_SUFFIX = ".jsonl"
 REPORT_SUFFIX = ".report.md"
+ENTER_SHOT = "enter.png"
+NO_TRACE_NO_ENTER = "no trace, so the client waits at its title screen (no place shows the world)"
 
 
 def record_event(bot: str, event: dict) -> None:
@@ -53,6 +65,13 @@ def command_account(arguments) -> None:
 def command_start(arguments) -> None:
     run = session.start(load_settings(), arguments.bot, trace=not arguments.no_trace)
     print(json.dumps(run.__dict__, indent=2))
+    if not run.trace_log:
+        print(NO_TRACE_NO_ENTER)
+        return
+    shot = session.bot_folder(arguments.bot) / SHOTS_FOLDER / ENTER_SHOT
+    pose = enter.enter_world(run.display, body.TraceLogPoses(Path(run.trace_log)), shot,
+                             after_ms=0)
+    print(f"in the world at {pose.x:.1f} {pose.y:.1f} {pose.z:.1f}")
 
 
 def command_hold(arguments) -> None:
@@ -84,8 +103,21 @@ def command_click(arguments) -> None:
 def command_shot(arguments) -> None:
     run = session.current_run(arguments.bot)
     name = arguments.name or session.utc_stamp()
-    path = session.bot_folder(arguments.bot) / "shots" / f"{name}.png"
+    path = session.bot_folder(arguments.bot) / SHOTS_FOLDER / f"{name}.png"
     print(run.display.screenshot(path))
+
+
+def command_calibrate(arguments) -> None:
+    run = session.current_run(arguments.bot)
+    poses = body.TraceLogPoses(Path(run.trace_log))
+    calibration = body.calibrate(run.display, poses)
+    print(body.save_calibration(session.bot_folder(arguments.bot), calibration))
+    print(json.dumps(calibration.__dict__))
+
+
+def command_picture(arguments) -> None:
+    box = screen.Box(arguments.x, arguments.y, arguments.width, arguments.height)
+    print(screen.cut_picture(arguments.shot, box, arguments.name))
 
 
 def command_usage(arguments) -> None:
@@ -120,6 +152,41 @@ def command_play(arguments) -> None:
 
         record(head)
         movelist.play(run.display, move_list, record)
+    print(path)
+
+
+def command_character(arguments) -> None:
+    print(scenario.save_character(session.bot_folder(arguments.bot), arguments.name))
+
+
+def command_scenario(arguments) -> None:
+    plan = scenario.load_scenario(arguments.scenario)
+    bots = scenario.role_bots(arguments.bot, arguments.with_roles, plan.bots)
+    actors = {}
+    for role, bot in bots.items():
+        run = session.current_run(bot)
+        folder = session.bot_folder(bot)
+        walker = body.Body(run.display, body.TraceLogPoses(Path(run.trace_log)),
+                           body.load_calibration(folder))
+        actors[role] = scenario.Actor(run.display, walker, scenario.load_character(folder))
+    travel = arguments.travel or plan.travel
+    started = session.utc_stamp()
+    name = f"{started}-{arguments.scenario.stem}"
+    first_folder = session.bot_folder(arguments.bot)
+    path = first_folder / RUNS_FOLDER / f"{name}{RUN_SUFFIX}"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    head = {"kind": scenario.SCENARIO, "scenario": plan.name, "travel": travel, "bots": bots,
+            "started_utc": started, "scenario_file": str(arguments.scenario),
+            "logs": {role: {"trace_log": session.current_run(bot).trace_log,
+                            "client_log": session.current_run(bot).client_log}
+                     for role, bot in bots.items()}}
+    with path.open("x") as file:
+        file.write(json.dumps(head) + "\n")
+    walk_map = WalkMap.load(WALK_MAPS_FOLDER / f"{plan.world}{WALK_MAP_SUFFIX}")
+    for record in scenario.run(actors, plan, travel, path, first_folder / SHOTS_FOLDER / name,
+                               walk_map=walk_map):
+        print(f"{record.name} ({record.bot}): {record.result} {record.reason}".rstrip(),
+              flush=True)
     print(path)
 
 
@@ -162,10 +229,24 @@ def parser() -> argparse.ArgumentParser:
     click.add_argument("y", type=int)
     click.add_argument("--button", type=int, default=LEFT_BUTTON, help="1 left, 2 middle, 3 right")
     add("shot", command_shot).add_argument("name", nargs="?")
+    add("calibrate", command_calibrate)
     add("usage", command_usage).add_argument(
         "seconds", nargs="?", type=float, default=DEFAULT_USAGE_INTERVAL_S
     )
     add("play", command_play).add_argument("move_list", type=Path)
+    picture = commands.add_parser("picture")
+    picture.add_argument("shot", type=Path)
+    picture.add_argument("name")
+    for name in ("x", "y", "width", "height"):
+        picture.add_argument(name, type=int)
+    picture.set_defaults(handler=command_picture)
+    scenario_command = add("scenario", command_scenario)
+    scenario_command.add_argument("scenario", type=Path)
+    scenario_command.add_argument("--travel", choices=scenario.TRAVEL_MODES)
+    scenario_command.add_argument("--with", dest="with_roles", action="append", default=[],
+                                  metavar="ROLE=BOT", help="the bot of another role")
+    character_command = add("character", command_character)
+    character_command.add_argument("name")
     report_command = commands.add_parser("report")
     report_command.add_argument("run", type=Path)
     report_command.set_defaults(handler=command_report)

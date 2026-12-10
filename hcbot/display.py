@@ -23,6 +23,7 @@ TYPE_DELAY_MS = 60
 LEFT_BUTTON = 1
 MOUSE_SETTLE_S = 0.3
 CLICK_HOLD_S = 0.15
+HOVER_NUDGE_PX = 1
 MOUSE_INPUT_PREFIX = "mouse"
 
 
@@ -96,17 +97,34 @@ class VirtualDisplay:
     def move_mouse(self, x: int, y: int) -> None:
         self._run(XDOTOOL, "mousemove", str(x), str(y))
 
+    def move_mouse_relative(self, dx: int, dy: int) -> None:
+        """Moves the pointer by (dx, dy); in the world this turns the camera (Observed)."""
+        self._run(XDOTOOL, "mousemove_relative", "--", str(dx), str(dy))
+
     def click(self, x: int, y: int, button: int = LEFT_BUTTON) -> None:
         # The game UI misses an instant click (Observed 2026-12-09: a plain `xdotool click` did
-        # not press a button; a move, a pause and a held press did).
+        # not press a button; a move, a pause and a held press did). It also took the first
+        # click on a new button as a hover only (Observed 2026-12-09, notes/findings/
+        # 2026-12-09-screen-reading.md), so the pointer moves in, nudges and comes back first.
         self._run(
             XDOTOOL,
+            "mousemove", str(x), str(y),
+            "sleep", str(MOUSE_SETTLE_S),
+            "mousemove", str(x + HOVER_NUDGE_PX), str(y),
+            "sleep", str(MOUSE_SETTLE_S),
             "mousemove", str(x), str(y),
             "sleep", str(MOUSE_SETTLE_S),
             "mousedown", str(button),
             "sleep", str(CLICK_HOLD_S),
             "mouseup", str(button),
         )
+
+    def quick_click(self, x: int, y: int, button: int = LEFT_BUTTON) -> None:
+        """A move, a pause and one instant click. A bag item takes this click: the held press
+        of `click` showed only the item's tooltip, a quick click opened its Actions menu
+        (Observed live 2026-12-10)."""
+        self._run(XDOTOOL, "mousemove", str(x), str(y), "sleep", str(MOUSE_SETTLE_S),
+                  "click", str(button))
 
     def screenshot(self, path: Path) -> Path:
         path.parent.mkdir(parents=True, exist_ok=True)

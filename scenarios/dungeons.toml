@@ -1,0 +1,75 @@
+# Dungeons: three bots group up, go to the Amrine Excavation entrance and enter.
+# Facts: DungeonAmrine needs a group of 3 or more, recommends level 25 and has no level need
+# (Observed, game mode data); its open-world entrance is at 9306.01 3214.86 90.00 (Observed,
+# level data); `/invite <name>` asks a player into the group (Observed, the client's chat
+# commands). Inferred: the invite popup says "Accept", the entrance opens with `e`, and its
+# screen has an "Enter" button; the live round proves them. A server group read would prove
+# the group; there is none yet, so the place inside the dungeon is the check.
+name = "dungeons"
+bots = ["main", "second", "third"]
+travel = "teleport"
+setup = { main = ["!god on", "!level 30", "!gearup"], second = ["!god on", "!level 30", "!gearup"], third = ["!god on", "!level 30", "!gearup"] }
+
+[[step]]
+name = "invite second"
+kind = "say"
+line = "/invite {character:second}"
+
+[[step]]
+name = "second accepts"
+bot = "second"
+kind = "click_text"
+text = "Accept"
+timeout_s = 15.0
+
+[[step]]
+name = "invite third"
+kind = "say"
+line = "/invite {character:third}"
+
+[[step]]
+name = "third accepts"
+bot = "third"
+kind = "click_text"
+text = "Accept"
+timeout_s = 15.0
+
+[[step]]
+name = "main to the entrance"
+kind = "travel"
+to = [9306.01, 3214.86, 90.0]
+radius_m = 3.0
+check = { read = "where", near = [9306.01, 3214.86, 90.0], within_m = 5.0 }
+
+[[step]]
+name = "second to the entrance"
+bot = "second"
+kind = "travel"
+to = [9306.01, 3214.86, 90.0]
+radius_m = 3.0
+
+[[step]]
+name = "third to the entrance"
+bot = "third"
+kind = "travel"
+to = [9306.01, 3214.86, 90.0]
+radius_m = 3.0
+
+[[step]]
+name = "open the entrance"
+kind = "press"
+after_s = 3.0
+actions = [{ input = "e", at_s = 0.0, hold_s = 0.5 }]
+
+[[step]]
+name = "enter"
+kind = "click_text"
+text = "Enter"
+timeout_s = 15.0
+
+[[step]]
+name = "inside"
+kind = "wait_text"
+text = "Amrine"
+timeout_s = 120.0
+check = { read = "where", away_from = [9306.01, 3214.86], beyond_m = 200.0 }

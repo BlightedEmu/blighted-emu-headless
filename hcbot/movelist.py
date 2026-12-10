@@ -29,11 +29,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
+from .chat import say
 from .display import DisplayError, VirtualDisplay, input_commands
 
-CHAT_KEY = "Return"
-CHAT_OPEN_S = 0.5
-CHAT_SENT_S = 1.0
 PRESS = "press"
 RELEASE = "release"
 LIST_KEYS = {"name", "settle_s", "setup", "step"}
@@ -93,7 +91,7 @@ def _action(table: dict, where: str) -> Action:
     )
 
 
-def _step(table: dict, where: str) -> Step:
+def parse_step(table: dict, where: str) -> Step:
     _checked_keys(table, STEP_KEYS, STEP_KEYS, where)
     if not table["actions"]:
         raise MoveListError(f"{where}: a step needs one action or more")
@@ -118,7 +116,7 @@ def parse_move_list(values: dict, where: str) -> MoveList:
         name=str(values["name"]),
         settle_s=_seconds(values["settle_s"], f"{where} settle_s"),
         setup=tuple(setup),
-        steps=tuple(_step(step, f"{where} step {step.get('name')!r}") for step in values["step"]),
+        steps=tuple(parse_step(step, f"{where} step {step.get('name')!r}") for step in values["step"]),
     )
 
 
@@ -169,18 +167,10 @@ def play_step(display: VirtualDisplay, step: Step) -> dict:
             "inputs": inputs}
 
 
-def send_chat(display: VirtualDisplay, line: str) -> None:
-    display.tap(CHAT_KEY)
-    time.sleep(CHAT_OPEN_S)
-    display.type_text(line)
-    display.tap(CHAT_KEY)
-    time.sleep(CHAT_SENT_S)
-
-
 def play(display: VirtualDisplay, move_list: MoveList, record: Callable[[dict], None]) -> None:
     """The set-up chat lines, the settle wait, then each step; `record` gets each record."""
     for line in move_list.setup:
-        send_chat(display, line)
+        say(display, line)
         record({"kind": "setup", "line": line, "unix": time.time()})
     time.sleep(move_list.settle_s)
     for step in move_list.steps:

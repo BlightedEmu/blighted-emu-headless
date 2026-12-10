@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from hcbot import accounts, movelist, network_files, report, session, sound, trace, usage
+from hcbot import accounts, chat, movelist, network_files, report, session, sound, trace, usage
 from hcbot.display import DisplayError, VirtualDisplay, input_commands
 from hcbot.launcher_api import ApiError, AwsMirror, game_arguments, is_forbidden_host
 from hcbot.settings import RETAIL_PREFIX_PARTS, SettingsError, load_settings, settings_from
@@ -117,7 +117,7 @@ class SettingsTest(unittest.TestCase):
 
 class AccountsTest(unittest.TestCase):
     def test_bot_names(self):
-        self.assertEqual(accounts.check_bot_name("hcbot01"), "hcbot01")
+        self.assertEqual(accounts.check_bot_name("testbot1"), "testbot1")
         for bad in ("Hc", "a b", "../x", "x" * 30):
             with self.assertRaises(accounts.AccountError):
                 accounts.check_bot_name(bad)
@@ -176,17 +176,17 @@ class TraceTest(unittest.TestCase):
 class SessionTest(unittest.TestCase):
     def test_the_start_script_hides_the_desktop_and_passes_the_game_variables(self):
         settings = settings_from(settings_values())
-        environment = session.game_environment(settings, "hcbot01", Path("/trace/pre.so"))
-        self.assertEqual(environment["STEAM_COMPAT_DATA_PATH"], "/prefixes/hcbot01")
+        environment = session.game_environment(settings, "testbot1", Path("/trace/pre.so"))
+        self.assertEqual(environment["STEAM_COMPAT_DATA_PATH"], "/prefixes/testbot1")
         self.assertEqual(environment[session.FRAME_RATE_VARIABLE], "30")
-        guard = session.sound_guard_command("hcbot01")
+        guard = session.sound_guard_command("testbot1")
         script = session.start_script(
             settings, Path("/run dir"), ["bwrap", "game"], environment, guard
         )
         lines = script.splitlines()
         self.assertEqual(lines[1], "unset DISPLAY WAYLAND_DISPLAY GAMESCOPE_WAYLAND_DISPLAY")
         self.assertEqual(shlex.split(lines[2]), [*guard, ">>", "/run dir/gamescope.log", "2>&1", "&"])
-        self.assertEqual(guard[-2:], ["sound-guard", "hcbot01"])
+        self.assertEqual(guard[-2:], ["sound-guard", "testbot1"])
         command = shlex.split(lines[3])
         self.assertEqual(command[:3], ["exec", "gamescope", "--backend"])
         self.assertEqual(command[3], "headless")
@@ -196,7 +196,7 @@ class SessionTest(unittest.TestCase):
 
     def test_no_preload_without_trace(self):
         settings = settings_from(settings_values())
-        self.assertNotIn("LD_PRELOAD", session.game_environment(settings, "hcbot01", None))
+        self.assertNotIn("LD_PRELOAD", session.game_environment(settings, "testbot1", None))
 
 
 class RecordingDisplay(VirtualDisplay):
@@ -237,6 +237,32 @@ class DisplayTest(unittest.TestCase):
         self.assertEqual(call[down : down + 3], ("mousedown", "3", "sleep"))
         self.assertEqual(call[-2:], ("mouseup", "3"))
 
+    def test_a_relative_mouse_move_takes_negative_numbers(self):
+        display = RecordingDisplay()
+        display.move_mouse_relative(-400, 0)
+        self.assertEqual(display.calls, [("xdotool", "mousemove_relative", "--", "-400", "0")])
+
+    def test_a_click_hovers_with_a_second_move_before_the_press(self):
+        # The game UI took the first click on a new button as a hover only (Observed
+        # 2026-12-09, notes/findings/2026-12-09-screen-reading.md).
+        display = RecordingDisplay()
+        display.click(10, 20)
+        call = display.calls[0]
+        moves = [index for index, word in enumerate(call) if word == "mousemove"]
+        self.assertGreaterEqual(len(moves), 3)
+        self.assertLess(moves[-1], call.index("mousedown"))
+        self.assertEqual(call[moves[-1] : moves[-1] + 3], ("mousemove", "10", "20"))
+
+    def test_a_quick_click_moves_waits_and_clicks_once(self):
+        # A held press on a bag item showed only its tooltip; a quick click opened its Actions
+        # menu (Observed live 2026-12-10).
+        display = RecordingDisplay()
+        display.quick_click(10, 20, 1)
+        call = display.calls[0]
+        self.assertEqual(call[:4], ("xdotool", "mousemove", "10", "20"))
+        self.assertEqual(call[-2:], ("click", "1"))
+        self.assertNotIn("mousedown", call)
+
 
 class UsageTest(unittest.TestCase):
     def test_flat_keyed_lines(self):
@@ -264,8 +290,8 @@ class SoundTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             proc = Path(root)
             cgroups = {
-                "10": "0::/user.slice/app.slice/hcbot-hcbot01.service/falcond-dmem-1\n",
-                "11": "0::/user.slice/app.slice/hcbot-hcbot011.service\n",
+                "10": "0::/user.slice/app.slice/hcbot-testbot1.service/falcond-dmem-1\n",
+                "11": "0::/user.slice/app.slice/hcbot-testbot11.service\n",
                 "12": "0::/user.slice/app.slice/app-steam.scope\n",
             }
             for pid, cgroup in cgroups.items():
@@ -283,7 +309,7 @@ class SoundTest(unittest.TestCase):
                 stream(5, "99"),
                 {"index": 6, "mute": False, "properties": {}},
             ]
-            self.assertEqual(sound.streams_to_mute(sink_inputs, "hcbot-hcbot01", proc), [1])
+            self.assertEqual(sound.streams_to_mute(sink_inputs, "hcbot-testbot1", proc), [1])
 
 
 def move_list_values(**changes):
@@ -343,7 +369,7 @@ class MoveListTest(unittest.TestCase):
         records = []
         movelist.play(display, movelist.parse_move_list(move_list_values(), "test"), records.append)
         words = [call[1:] for call in display.calls]
-        self.assertEqual(words[0], ("key", movelist.CHAT_KEY))
+        self.assertEqual(words[0], ("key", chat.CHAT_KEY))
         self.assertEqual(words[1][-1], "!god on")
         self.assertEqual(
             words[3:],
@@ -401,6 +427,20 @@ class ReportTest(unittest.TestCase):
         self.assertTrue(step.has_difference)
         quiet = report.step_report({"name": "b", "start_unix": 3.0, "end_unix": 4.0}, lines)
         self.assertFalse(quiet.has_difference)
+
+    def test_move_list_report_unchanged(self):
+        with tempfile.TemporaryDirectory() as folder:
+            client_log = Path(folder) / "client.log"
+            client_log.write_text("7 PULL utc_ms=1500 counter=4 kind=apply offset=0.3,0.4,0 "
+                                  "gap=0.6,0.8,0 blend=0.2\n")
+            run_file = Path(folder) / "run.jsonl"
+            head = {"kind": "run", "bot": "hcbot99", "list": "movement",
+                    "started_utc": "20261209T000000Z", "client_log": str(client_log)}
+            step = {"kind": "step", "name": "a", "start_unix": 1.0, "end_unix": 2.0, "inputs": []}
+            run_file.write_text(json.dumps(head) + "\n" + json.dumps(step) + "\n")
+            text = report.report(run_file)
+        self.assertIn("# Move-list run: movement (20261209T000000Z)", text)
+        self.assertIn("| a | 1 | 0.500 | 1.000 | 0 | 0 | difference |", text)
 
     def test_the_report_names_the_limits_and_each_step(self):
         head = {"list": "movement", "started_utc": "20261209T000000Z", "bot": "hcbot99"}

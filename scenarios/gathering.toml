@@ -1,0 +1,43 @@
+# Gathering: wear a logging axe, walk to a tree, gather it, and the Logging mastery grows.
+# Facts: the lowest logging axe is 2hAxeT2 (Observed, item data; it needs level 5), the logging
+# tool slot is 33 (Observed, server config), the interact key is `e` (Observed, the client's
+# default key profile), a banana tree is a logging node (Observed, the server's gather bot
+# logs: BananaTreeSmall, Logging). The tree stands near 7290.7 3112.4 (Observed live 2026-12-09:
+# the "E Banana Tree" prompt showed there). `!sheet` names trade skills by name, such as Mining (Observed live).
+name = "gathering"
+travel = "teleport"
+setup = ["!god on", "!level 20", "!give 2hAxeT2 1", "!wear 2hAxeT2 33 200"]
+
+[[step]]
+name = "logging before"
+kind = "check"
+check = { read = "sheet" }
+
+[[step]]
+name = "beach start"
+kind = "travel"
+to = [7322.9, 3120.0, 46.9]
+radius_m = 1.5
+
+[[step]]
+name = "walk to the tree"
+kind = "travel"
+mode = "walk"
+to = [7290.7, 3112.4]
+radius_m = 2.0
+
+[[step]]
+name = "face the tree"
+kind = "face"
+to = [7290.7, 3112.4, 0.0]
+
+[[step]]
+name = "gather"
+kind = "press"
+after_s = 12.0
+actions = [{ input = "e", at_s = 0.0, hold_s = 0.5 }]
+
+[[step]]
+name = "logging after"
+kind = "check"
+check = { read = "sheet", baseline = "logging before", grew = ["masteries.Logging"] }

@@ -1,0 +1,21 @@
+# Quests: play a beach quest from its server plan lines (hcbot.scenario, the `quest` kind).
+# Facts: 12_boarfeast has a kill step (CK_Boar_10WS10), an equip step, an item step (PorkT1, the
+# drop of a boar), a craft step and an item step (Observed, server quest walk). The bot plays
+# go, talk, kill, item (with a place), use and wait; any other plan line stops the step as
+# `cannot yet` with the lines named. Observed live 2026-12-10: the kill line sends the bot to a
+# boar camp at 6088.6 834.6 129.3; unarmed swings there at level 10 did not move it, and the
+# Wild Boar showed a skull. Weapon slot 1 is paperdoll slot 24 (`!sheet` showed
+# 24:SoldierArchetype_1hLongsword after "Equip to Slot 1"; the sword shows gear score 75).
+# The camp held no boar in a full look round (Observed live 2026-12-10), so the setup goes to
+# the camp and spawns one boar of the plan's vitals id (`!spawn` puts GM mobs round the
+# sender). The kill of a GM boar counts for the quest (Observed live 2026-12-10: the plan moved
+# on to its equip line). With three boars the bot spread its hits over them.
+name = "quests"
+travel = "teleport"
+setup = ["!god on", "!level 20", "!wear SoldierArchetype_1hLongsword 24 75", "!questreset 12_boarfeast", "!quest 12_boarfeast", "!despawn", "!tp 6088.6 834.6 129.3", "!spawn CK_Boar_10WS10 10 1"]
+
+[[step]]
+name = "play the quest"
+kind = "quest"
+quest = "12_boarfeast"
+check = { read = "queststate", args = "12_boarfeast", expect = { status = "done" } }

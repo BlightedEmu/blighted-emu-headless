@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The report of one move-list run: each client correction in each step's window.
+"""The report of one run: for a move-list run, each client correction in each step's window; for
+a scenario run, the result of each step (hcbot.scenario).
 
 It reads the run file (hcbot.movelist records) and the client log of the same game run
 (hcbot/frida/client.js lines). A pull (PULL line) or a take-over (a TAKEOVER line with a higher
@@ -13,6 +14,8 @@ import json
 import math
 from dataclasses import dataclass
 from pathlib import Path
+
+from .scenario import RESULTS, SCENARIO, SERVER_ONLY
 
 MS_PER_S = 1000
 PULL = "PULL"
@@ -33,6 +36,10 @@ RETAIL_LIMITS = {
 LIMIT_TOLERANCE = 1e-6
 DISTANCE_DECIMALS = 3
 UNKNOWN = "?"
+LEAD = "A bot report is a lead, never proof. The user's live play is the pass mark."
+SERVER_ONLY_MEANING = (
+    f"`{SERVER_ONLY}`: the server answer is right; the client side is not checked yet."
+)
 
 
 @dataclass(frozen=True)
@@ -141,7 +148,7 @@ def render(head: dict, steps: list[StepReport], retail: bool | None) -> str:
     return "\n".join([
         f"# Move-list run: {head['list']} ({head['started_utc']})",
         "",
-        "A bot report is a lead, never proof. The user's live play is the pass mark.",
+        LEAD,
         "",
         f"- Bot: {head['bot']}",
         f"- Correction limits of the client: {limits_text}",
@@ -154,7 +161,42 @@ def render(head: dict, steps: list[StepReport], retail: bool | None) -> str:
     ])
 
 
+def _cell(value) -> str:
+    return str(value).replace("|", "/")
+
+
+def render_scenario(head: dict, steps: list[dict]) -> str:
+    rows = [
+        f"| {_cell(step['name'])} | {step['bot']} | {step['kind']} | {step['result']} "
+        f"| {_cell(step['reason'])} "
+        f"| {_cell(' '.join(step['answer_lines']))} | {step['screenshot']} |"
+        for step in steps
+    ]
+    counts = [
+        f"- {result}: {sum(step['result'] == result for step in steps)}"
+        for result in RESULTS
+    ]
+    return "\n".join([
+        f"# Scenario run: {head['scenario']} ({head['started_utc']})",
+        "",
+        LEAD,
+        SERVER_ONLY_MEANING,
+        "",
+        "- Bots: " + ", ".join(f"{role} = {bot}" for role, bot in head["bots"].items()),
+        f"- Travel: {head['travel']}",
+        *counts,
+        "",
+        "| Step | Bot | Kind | Result | Reason | Answer | Screenshot |",
+        "|---|---|---|---|---|---|---|",
+        *rows,
+        "",
+    ])
+
+
 def report(run_path: Path) -> str:
+    records = [json.loads(text) for text in run_path.read_text().splitlines() if text]
+    if records and records[0]["kind"] == SCENARIO:
+        return render_scenario(records[0], records[1:])
     head, records = read_run(run_path)
     lines = read_client_log(Path(head["client_log"]))
     return render(head, [step_report(record, lines) for record in records], limits_are_retail(lines))

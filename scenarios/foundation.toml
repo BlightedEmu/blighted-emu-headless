@@ -1,0 +1,31 @@
+# The phase 1 gate: read the server, travel, walk, read again (notes/design/2026-12-09-feature-bot-phase1-plan.md).
+# The places are on the beach where the main world starts after the tutorial skip: the first
+# live `!where` there gave 7292.9 3120.0 43.4 (Observed 2026-12-09); the travel point is 30 m
+# east of it. The ground is at z 46.9 at the travel point and at z 48.3 at the walk target (live
+# `!where` there, Observed 2026-12-09, runs 20261209T133554Z and 20261209T133449Z-foundation).
+name = "foundation"
+travel = "teleport"
+setup = ["!god on"]
+
+[[step]]
+name = "read the place"
+kind = "check"
+check = { read = "where" }
+
+[[step]]
+name = "travel east"
+kind = "travel"
+to = [7322.9, 3120.0, 46.9]
+radius_m = 1.5
+
+[[step]]
+name = "walk 10 m"
+kind = "walk_to"
+to = [7332.9, 3120.0, 48.3]
+radius_m = 1.5
+check = { read = "where", near = [7332.9, 3120.0, 48.3], within_m = 2.0 }
+
+[[step]]
+name = "on foot"
+kind = "check"
+check = { read = "state", expect = { mount = "foot" } }

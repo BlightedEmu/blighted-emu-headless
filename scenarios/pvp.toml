@@ -1,0 +1,65 @@
+# PvP: two bots turn their PvP flag on, meet, and one strikes the other.
+# Facts: `u` toggles the flag (Observed, the client's UI key profile); outside a sanctuary the
+# flag is `pending` for 30 s, then `on` (Observed, server); `!state` says pvp `on`, `pending` or
+# `off` (Observed, server); `!faction` joins a faction (server README). Unknown: whether the beach
+# is a sanctuary, so the bots go 40 m off the start first. The hit check needs a server health
+# read: `!state` has no health or deaths part.
+name = "pvp"
+bots = ["main", "second"]
+travel = "teleport"
+setup = { main = ["!god off", "!level 60", "!faction syndicate", "!gearup"], second = ["!god off", "!level 60", "!faction covenant", "!gearup"] }
+
+[[step]]
+name = "main goes"
+kind = "travel"
+to = [7332.9, 3120.0, 48.3]
+radius_m = 1.5
+
+[[step]]
+name = "second goes"
+bot = "second"
+kind = "travel"
+to = [7322.9, 3120.0, 46.9]
+radius_m = 1.5
+
+[[step]]
+name = "main flag"
+kind = "press"
+after_s = 35.0
+actions = [{ input = "u", at_s = 0.0, hold_s = 0.1 }]
+check = { read = "state", expect = { pvp = "on" } }
+
+[[step]]
+name = "second flag"
+bot = "second"
+kind = "press"
+after_s = 35.0
+actions = [{ input = "u", at_s = 0.0, hold_s = 0.1 }]
+check = { read = "state", expect = { pvp = "on" } }
+
+[[step]]
+name = "meet"
+kind = "walk_to_bot"
+target = "second"
+radius_m = 2.0
+
+[[step]]
+name = "face"
+kind = "face_bot"
+target = "second"
+
+[[step]]
+name = "strike"
+kind = "press"
+after_s = 1.0
+actions = [
+  { input = "mouse1", at_s = 0.0, hold_s = 0.1 },
+  { input = "mouse1", at_s = 0.7, hold_s = 0.1 },
+  { input = "mouse1", at_s = 1.4, hold_s = 0.1 },
+]
+
+[[step]]
+name = "second was hit"
+bot = "second"
+kind = "cannot_yet"
+missing = "a server read of health or deaths (requested: `!state` has neither)"

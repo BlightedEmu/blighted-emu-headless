@@ -1,0 +1,41 @@
+# Skip the tutorial ship from the game menu (Observed 2026-12-09,
+# notes/findings/2026-12-09-screen-reading.md). Run it only on a new character, in the ship.
+# Needs the picture game-menu-gear (cut from a shot of the open top bar, see the README).
+name = "skip-tutorial"
+
+[[step]]
+name = "open the top bar"
+kind = "press"
+actions = [{ input = "Escape", at_s = 0.0, hold_s = 0.1 }]
+
+[[step]]
+name = "open the game menu"
+kind = "click_picture"
+picture = "game-menu-gear"
+timeout_s = 5.0
+
+[[step]]
+name = "skip tutorial"
+kind = "click_text"
+text = "Skip Tutorial"
+timeout_s = 5.0
+
+[[step]]
+name = "confirm"
+kind = "click_text"
+text = "Yes"
+timeout_s = 5.0
+
+[[step]]
+name = "world loaded"
+kind = "wait_text"
+# The first quest of the main world in the quest tracker (Observed on the beach, cal-1.png;
+# Inferred: the same for every new character).
+text = "Soul Survivor"
+timeout_s = 120.0
+
+[[step]]
+name = "left the ship"
+kind = "check"
+# The tutorial start place (trace, 2026-12-09); the main world is far from it.
+check = { read = "where", away_from = [478.5, 849.7], beyond_m = 200.0 }

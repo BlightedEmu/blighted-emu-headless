@@ -1,0 +1,76 @@
+# Mounts: open the mount reward box, summon the mount, ride, get off.
+# Facts: the mount reward box is MountItem_MountReward_Box_1 and opening it gives a horse
+# (Observed, server notes); `x` summons and dismounts (Observed, the client's default key
+# profile); `!state` says mount `foot`, `summoning` or `riding` (Observed, server).
+# Observed live 2026-12-10: the box shows in the bag (Tab) under Rewards as a horse picture
+# (`mount-box`, cut from a screenshot); a quick left click opens its Actions menu, "Open" shows
+# the mount; a "Close" click did not end that screen but Escape did, and Tab closes the bag.
+# The Mount screen then says mounts unlock only at
+# level 20 with the quest "My Kingdom for a Horse" (9401_BefriendHorse) done.
+name = "mounts"
+travel = "teleport"
+setup = ["!god on", "!level 20", "!give MountItem_MountReward_Box_1 1"]
+
+[[step]]
+name = "beach start"
+kind = "travel"
+to = [7322.9, 3120.0, 46.9]
+radius_m = 1.5
+check = { read = "state", expect = { mount = "foot" } }
+
+[[step]]
+name = "open the bag"
+kind = "press"
+after_s = 2.0
+actions = [{ input = "Tab", at_s = 0.0, hold_s = 0.1 }]
+
+[[step]]
+name = "box actions"
+kind = "click_picture"
+picture = "mount-box"
+timeout_s = 10.0
+quick = true
+
+[[step]]
+name = "open the box"
+kind = "click_text"
+text = "Open"
+timeout_s = 10.0
+
+[[step]]
+name = "close the reveal"
+kind = "press"
+after_s = 2.0
+actions = [{ input = "Escape", at_s = 2.0, hold_s = 0.1 }]
+
+[[step]]
+name = "close the bag"
+kind = "press"
+after_s = 2.0
+actions = [{ input = "Tab", at_s = 0.0, hold_s = 0.1 }]
+
+[[step]]
+name = "unlock and equip"
+kind = "cannot_yet"
+missing = "the mount unlock: no GM line finishes 9401_BefriendHorse (server request), and the Mount screen's equip steps are seen only after it"
+
+[[step]]
+name = "summon"
+kind = "press"
+after_s = 6.0
+actions = [{ input = "x", at_s = 0.0, hold_s = 0.1 }]
+check = { read = "state", differs = { mount = "foot" } }
+
+[[step]]
+name = "ride"
+kind = "press"
+after_s = 1.0
+actions = [{ input = "w", at_s = 0.0, hold_s = 3.0 }]
+check = { read = "state", expect = { mount = "riding" } }
+
+[[step]]
+name = "get off"
+kind = "press"
+after_s = 3.0
+actions = [{ input = "x", at_s = 0.0, hold_s = 0.1 }]
+check = { read = "state", expect = { mount = "foot" } }

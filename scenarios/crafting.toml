@@ -1,0 +1,81 @@
+# Crafting: walk to a town crafting station, craft an iron skinning knife, and the Engineering
+# mastery grows.
+# Facts: the Monarch's Bluffs Engineering station is at x 7349.3, y 3653.1 (Observed, town
+# station data; z is Unknown, so the station is walked to). Observed live 2026-12-10: the
+# station screen is "WORKSHOP TIER 2"; its Learned list holds "Iron Skinning Knife" (no flint
+# knife), which needs 7 Iron Ingot, 2 Timber and 1 Coarse Leather; a quick click picks a
+# recipe; "Craft Mod" shows above the CRAFT button, and OCR reads the button's spaced letters
+# as other words, so the click finds the lit button picture (`craft-button`) in its region. The server takes `!give` of IngotT2, TimberT2 and LeatherT2 ("Done.") and refuses
+# LeatherT1 ("no item"); after them the screen shows 14/7, 4/2 and 2/1. The craft also needs the
+# town fee (0.12; "Insufficient Funds" at 0.00), so the setup sets the coins (`!coins`, a raw
+# number).
+name = "crafting"
+travel = "teleport"
+setup = ["!god on", "!level 20", "!coins 10000", "!give IngotT2 7", "!give TimberT2 2", "!give LeatherT2 1"]
+
+[[step]]
+name = "engineering before"
+kind = "check"
+check = { read = "sheet" }
+
+# The town square by the Blacksmithing station; the walk-mode run stood here (`!where`
+# 7393.3 3642.8 104.3, Observed live 2026-12-09). From the beach the town walls block a walk.
+[[step]]
+name = "town square"
+kind = "travel"
+to = [7393.3, 3642.8, 104.3]
+radius_m = 2.0
+
+# The Engineering tent's middle point stands behind it, with no prompt (Observed live
+# 2026-12-10), so the bot tries a ring round it. Up close, under the tent, the prompt says
+# "WORKSHOP TIER 2" and "E Craft" (Observed live 2026-12-10); 4 m out it does not show.
+[[step]]
+name = "open the station"
+kind = "interact"
+to = [7349.3, 3653.1]
+text = "Workshop"
+ring_m = 2.0
+
+[[step]]
+name = "pick the recipe"
+kind = "click_text"
+text = "Iron Skinning Knife"
+timeout_s = 10.0
+quick = true
+region = [60, 160, 330, 510]
+
+[[step]]
+name = "craft"
+kind = "click_picture"
+picture = "craft-button"
+timeout_s = 10.0
+region = [920, 570, 290, 60]
+
+# After the craft a result screen shows the item, "+520 Engineering" and the buttons "Continue
+# to Craft", "Equip Tool", "Salvage" and "Exit Station" (Observed live 2026-12-10). A click on
+# "Exit Station" (held or quick) went back to the recipe list, not out; Escape on the list
+# closes the station (Observed). An Escape sent while the craft played left the list open.
+[[step]]
+name = "leave the result"
+kind = "click_text"
+text = "Exit Station"
+timeout_s = 30.0
+quick = true
+
+[[step]]
+name = "station list"
+kind = "wait_text"
+text = "Workshop"
+timeout_s = 10.0
+region = [30, 10, 320, 40]
+
+[[step]]
+name = "close the station"
+kind = "press"
+after_s = 2.0
+actions = [{ input = "Escape", at_s = 0.0, hold_s = 0.1 }]
+
+[[step]]
+name = "engineering after"
+kind = "check"
+check = { read = "sheet", baseline = "engineering before", grew = ["masteries.Engineering"] }
