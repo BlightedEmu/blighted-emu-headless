@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from hcbot import __main__ as hcbot_main
 from hcbot import accounts, chat, movelist, network_files, report, session, sound, trace, usage
 from hcbot.display import DisplayError, VirtualDisplay, input_commands
 from hcbot.launcher_api import ApiError, AwsMirror, game_arguments, is_forbidden_host
@@ -33,6 +34,8 @@ def settings_values(**changes):
         "refresh": 60,
         "frame_rate_limit": 30,
         "vulkan_device": "1002:7550",
+        "host_tcp_ports": [443, 8444],
+        "host_udp_ports": [33435],
     }
     values.update(changes)
     return values
@@ -193,6 +196,25 @@ class SessionTest(unittest.TestCase):
         self.assertIn("LD_PRELOAD=/trace/pre.so", command)
         self.assertIn("-u WAYLAND_DISPLAY", command[command.index("-c") + 1])
         self.assertEqual(command[-5:], ["bwrap", "game", ">", "/run dir/gamescope.log", "2>&1"])
+
+    def test_the_game_runs_in_the_bot_s_private_network(self):
+        settings = settings_from(settings_values())
+        files = network_files.NetworkFiles(hosts=Path("/h"), trust=Path("/t"))
+        command = session.game_command(settings, files, ["-arg"])
+        helper = command.index("private-net")
+        self.assertEqual(command[helper + 1], "--")
+        self.assertEqual(command[helper + 2:], [
+            *network_files.bwrap_arguments(files), "/proton/proton", "run",
+            "/games/Bin64/BlightedNewWorld.exe", "-arg",
+        ])
+
+    def test_the_private_net_command_hands_bwrap_its_arguments_as_given(self):
+        settings = settings_from(settings_values())
+        files = network_files.NetworkFiles(hosts=Path("/h"), trust=Path("/t"))
+        command = session.game_command(settings, files, ["-arg"])
+        given = command[command.index("private-net") + 1:]
+        parsed = hcbot_main.parser().parse_args(["private-net", *given])
+        self.assertEqual(hcbot_main.private_net_arguments(parsed), given[1:])
 
     def test_no_preload_without_trace(self):
         settings = settings_from(settings_values())

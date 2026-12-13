@@ -19,6 +19,8 @@
   python3 -m hcbot report <run file>      a run's report (move list or scenario)
   python3 -m hcbot stop <bot>
   python3 -m hcbot sound-guard <bot>       (run by the bot's unit) keep the bot's sound muted
+  python3 -m hcbot private-net -- <bwrap arguments>
+                                          (run by the bot's unit) bwrap in the bot's own network
 """
 
 from __future__ import annotations
@@ -29,7 +31,9 @@ import sys
 import time
 from pathlib import Path
 
-from . import accounts, body, enter, movelist, report, scenario, screen, session, sound, usage
+from . import (
+    accounts, body, enter, movelist, private_net, report, scenario, screen, session, sound, usage,
+)
 from .display import LEFT_BUTTON
 from .launcher_api import LauncherApi
 from .pathfind import WalkMap
@@ -38,6 +42,7 @@ from .settings import LOCAL_DATA, load_settings
 MEBIBYTE = 1024 * 1024
 DEFAULT_USAGE_INTERVAL_S = 10.0
 EVENTS_FILE = "events.jsonl"
+ARGUMENTS_END = "--"
 RUNS_FOLDER = "runs"
 SHOTS_FOLDER = "shots"
 WALK_MAPS_FOLDER = LOCAL_DATA / "walkmap"
@@ -206,6 +211,19 @@ def command_sound_guard(arguments) -> None:
     sound.guard(session.unit_name(arguments.bot))
 
 
+def private_net_arguments(arguments) -> list[str]:
+    """The bwrap arguments after the "--" that keeps argparse from reading them."""
+    given = arguments.bwrap_arguments
+    return given[1:] if given[:1] == [ARGUMENTS_END] else given
+
+
+def command_private_net(arguments) -> None:
+    settings = load_settings()
+    sys.exit(private_net.run(
+        private_net_arguments(arguments), settings.host_tcp_ports, settings.host_udp_ports
+    ))
+
+
 def parser() -> argparse.ArgumentParser:
     root = argparse.ArgumentParser(prog="hcbot", description=__doc__,
                                    formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -252,6 +270,9 @@ def parser() -> argparse.ArgumentParser:
     report_command.set_defaults(handler=command_report)
     add("stop", command_stop)
     add("sound-guard", command_sound_guard)
+    private_net_command = commands.add_parser("private-net")
+    private_net_command.add_argument("bwrap_arguments", nargs=argparse.REMAINDER)
+    private_net_command.set_defaults(handler=command_private_net)
     return root
 
 

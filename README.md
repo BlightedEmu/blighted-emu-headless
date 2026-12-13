@@ -21,7 +21,7 @@ never a retail run. See the findings note, section "Correction limits".
 - The local real-client stack and the bot edge on port 8444 (emulator:
   `local-data/tools/live/README.md`, section "Bots next to the real-client stack").
 - Steam running with a user logged in (the game starts the Steam API).
-- `gamescope` (headless backend), `xdotool`, `bwrap`, Proton GE-Proton10-12.
+- `gamescope` (headless backend), `xdotool`, `bwrap`, `pasta` (from passt), Proton GE-Proton10-12.
 - For scenarios: `tesseract` 5 (reads text on the screen) and the Python packages Pillow and
   NumPy.
 - Paths in `config/headless.toml` are examples. Put your own PC's paths in
@@ -50,6 +50,14 @@ inside. `--no-trace` starts it without the Frida trace. Each bot has its own Pro
 `hcbot sound-guard <bot>`: it mutes the bot's sound streams, so only the user's own game is heard.
 The trace loads two scripts: the movement trace (`trace_script`) and `hcbot/frida/client.js`,
 which logs the client's live correction limits, each place pull and each take-over.
+
+The game runs in its own network (`hcbot private-net`, `hcbot/private_net.py`): bwrap makes a
+private network with its own 127.0.0.1, and pasta connects it to the PC. So the bot's game and
+the user's own game and launcher never fight over a port, such as the launcher's proxy port
+47443, and several bots can run at once. Only the ports in `host_tcp_ports` and
+`host_udp_ports` of `config/headless.toml` lead from the bot's 127.0.0.1 to the PC: the
+server's ports and the Steam app's local port 57343 (the game checks there that Steam runs).
+No port of the PC leads into the bot. If the server moves to a new port, add it there.
 
 Then `start` clicks through to the world (`hcbot/enter.py`): the title key (it also accepts the
 Terms of Use), any "Accept" notice, and PLAY on character select. It stops when the trace has a

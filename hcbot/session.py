@@ -21,7 +21,7 @@ from pathlib import Path
 from .accounts import check_bot_name, load_account
 from .display import VirtualDisplay
 from .launcher_api import LauncherApi, game_arguments
-from .network_files import bwrap_arguments, write_network_files
+from .network_files import NetworkFiles, bwrap_arguments, write_network_files
 from .settings import LOCAL_DATA, PROJECT_ROOT, Settings
 from .trace import prepare_trace
 
@@ -84,9 +84,23 @@ def game_environment(settings: Settings, bot: str, preload: Path | None) -> dict
     return environment
 
 
+def hcbot_command(*arguments: str) -> list[str]:
+    """This tool's command line, for a part that runs inside the bot's unit."""
+    return ["env", f"PYTHONPATH={PROJECT_ROOT}", sys.executable, "-m", "hcbot", *arguments]
+
+
 def sound_guard_command(bot: str) -> list[str]:
-    """The guard that mutes the bot's sound streams (hcbot.sound), run inside the bot's unit."""
-    return ["env", f"PYTHONPATH={PROJECT_ROOT}", sys.executable, "-m", "hcbot", "sound-guard", bot]
+    """The guard that mutes the bot's sound streams (hcbot.sound)."""
+    return hcbot_command("sound-guard", bot)
+
+
+def game_command(settings: Settings, files: NetworkFiles, arguments: list[str]) -> list[str]:
+    """bwrap with the private files, in the bot's own network (hcbot.private_net), then Proton
+    with the game."""
+    return [
+        *hcbot_command("private-net", "--"), *bwrap_arguments(files),
+        str(settings.proton), PROTON_VERB, str(settings.game_exe), *arguments,
+    ]
 
 
 def start_script(
@@ -167,16 +181,12 @@ def start(settings: Settings, bot: str, trace: bool = True) -> RunInfo:
         )
         preload, trace_log, client_log = setup.preload, str(setup.log), str(setup.client_log)
     settings.prefix_for(bot).mkdir(parents=True, exist_ok=True)
-    game_command = [
-        "bwrap", *bwrap_arguments(files),
-        str(settings.proton), PROTON_VERB, str(settings.game_exe), *arguments,
-    ]
     script = folder / START_SCRIPT
     script.write_text(
         start_script(
             settings,
             folder,
-            game_command,
+            game_command(settings, files, arguments),
             game_environment(settings, bot, preload),
             sound_guard_command(bot),
         )

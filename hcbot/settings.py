@@ -35,6 +35,8 @@ class Settings:
     refresh: int
     frame_rate_limit: int
     vulkan_device: str
+    host_tcp_ports: tuple[int, ...]
+    host_udp_ports: tuple[int, ...]
 
     def prefix_for(self, bot: str) -> Path:
         prefix = self.prefix_root / bot
@@ -43,6 +45,7 @@ class Settings:
         return prefix
 
 
+_PORT_FIELDS = {"host_tcp_ports", "host_udp_ports"}
 _PATH_FIELDS = {
     "game_exe",
     "proton",
@@ -70,7 +73,9 @@ def settings_from(values: dict) -> Settings:
     if missing:
         raise SettingsError(f"missing settings: {sorted(missing)}")
     converted = {
-        name: Path(value).expanduser() if name in _PATH_FIELDS else value
+        name: Path(value).expanduser() if name in _PATH_FIELDS
+        else tuple(value) if name in _PORT_FIELDS
+        else value
         for name, value in values.items()
     }
     if " " in str(converted["trace_root"]):

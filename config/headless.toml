@@ -5,6 +5,13 @@
 # The bot edge of the local stack: password login (the live edge on 443 uses Discord).
 api_base = "https://login.local.blightedemu.com:8444"
 
+# The game runs in its own network, with its own 127.0.0.1 (hcbot/private_net.py). These ports
+# of its 127.0.0.1 lead to the same ports of the PC: the server's ports on a local stack, and the
+# Steam app's local port (57343; the game asks it if Steam runs). Every other port of the PC stays
+# out of reach, and the launcher's proxy port (47443) is never one.
+host_tcp_ports = [80, 443, 5223, 8444, 57343]
+host_udp_ports = [33435]
+
 # The patched game copy. Never the Steam retail exe, never through Steam's own launcher.
 game_exe = "~/.local/share/Steam/steamapps/common/New World/Bin64/BlightedNewWorld.exe"
 proton = "~/.local/share/Steam/compatibilitytools.d/GE-Proton10-12/proton"
