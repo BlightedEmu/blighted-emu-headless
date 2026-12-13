@@ -8,12 +8,12 @@ from PIL import Image, ImageDraw, ImageFont
 from hcbot.body import NoPlace, Pose
 from hcbot.display import DisplayError
 from hcbot.enter import (
-    LOADING_PICTURE,
     PLAY_PICTURE,
     PLAY_REGION,
     TITLE_KEY,
     EnterError,
     enter_world,
+    loading_bar_shows,
 )
 from hcbot.screen import PICTURE_SUFFIX
 
@@ -39,12 +39,27 @@ for stripe in range(PLAY_BUTTON[0], PLAY_BUTTON[2], 10):
     ImageDraw.Draw(SELECT).rectangle((stripe, PLAY_BUTTON[1], stripe + 4, PLAY_BUTTON[3]),
                                      fill=WHITE)
 NOTICE = frame_with("Accept", (600, 400))
-# The loading screen shows an emblem at the bottom left (Observed live 2026-12-10); the body has
-# a place in the trace while it still shows. Here a white square stands for the emblem.
-EMBLEM = (52, 550, 142, 640)
-LOADING = Image.new("RGB", FRAME, GRAY)
-ImageDraw.Draw(LOADING).rectangle(EMBLEM, fill=WHITE)
-ImageDraw.Draw(LOADING).rectangle((80, 580, 112, 610), fill=GRAY)
+# Every loading screen has a progress bar at rows 660..664, x 405..875: blue where done, dark
+# gray where not (Observed live 2026-12-12). The body has a place while it still shows.
+BAR_BLUE = (59, 143, 185)
+BAR_TRACK = (37, 37, 38)
+# The track is see-through, so the art tints it, and on snow art it is as bright as the art
+# around it (Observed live 2026-12-12).
+TINTED_TRACK = (17, 26, 29)
+SNOW_TRACK = (68, 68, 69)
+SNOW = (200, 200, 205)
+SKY_BLUE = (90, 150, 230)
+
+
+def frame_with_bar(done_x: int, fill=GRAY, track=BAR_TRACK) -> Image.Image:
+    image = Image.new("RGB", FRAME, fill)
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((405, 659, 875, 665), fill=track)
+    draw.rectangle((405, 659, done_x, 665), fill=BAR_BLUE)
+    return image
+
+
+LOADING = frame_with_bar(600)
 WORLD = Image.new("RGB", FRAME, GRAY)
 LOADING_LOOKS = 3
 SHORT_TIMEOUT_S = 12.0
@@ -107,9 +122,23 @@ def enter(display, poses, **options):
     with tempfile.TemporaryDirectory() as folder:
         pictures = Path(folder)
         SELECT.crop(PLAY_BUTTON).save(pictures / f"{PLAY_PICTURE}{PICTURE_SUFFIX}")
-        LOADING.crop(EMBLEM).save(pictures / f"{LOADING_PICTURE}{PICTURE_SUFFIX}")
         return enter_world(display, poses, pictures / "enter.png", after_ms=0,
                            sleep=clock.sleep, clock=clock, pictures=pictures, **options)
+
+
+class LoadingBarTest(unittest.TestCase):
+    def test_a_bar_at_any_progress_shows(self):
+        for done_x in (420, 600, 875):
+            self.assertTrue(loading_bar_shows(frame_with_bar(done_x)), done_x)
+        self.assertTrue(loading_bar_shows(frame_with_bar(440, track=TINTED_TRACK)))
+        self.assertTrue(loading_bar_shows(frame_with_bar(770, fill=SNOW, track=SNOW_TRACK)))
+
+    def test_no_bar_or_a_blue_sky_does_not_show(self):
+        self.assertFalse(loading_bar_shows(WORLD))
+        self.assertFalse(loading_bar_shows(Image.new("RGB", FRAME, SKY_BLUE)))
+        sky_band = Image.new("RGB", FRAME, GRAY)
+        ImageDraw.Draw(sky_band).rectangle((0, 659, 1279, 665), fill=SKY_BLUE)
+        self.assertFalse(loading_bar_shows(sky_band))
 
 
 class EnterTest(unittest.TestCase):

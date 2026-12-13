@@ -53,9 +53,10 @@ which logs the client's live correction limits, each place pull and each take-ov
 
 Then `start` clicks through to the world (`hcbot/enter.py`): the title key (it also accepts the
 Terms of Use), any "Accept" notice, and PLAY on character select. It stops when the trace has a
-place of the body and the loading screen is gone, or fails after 600 s with the last screen in `shots/enter.png`. With
-`--no-trace` the client stays at its title screen. When another session restarts the local
-servers, the client loses its game connection and can crash: run `stop`, then `start` again.
+place of the body and the loading screen's progress bar is gone, or fails after 600 s with the
+last screen in `shots/enter.png`. With `--no-trace` the client stays at its title screen. When
+another session restarts the local servers, the client loses its game connection and can crash:
+run `stop`, then `start` again.
 
 ```bash
 python3 -m hcbot shot <bot> name
@@ -143,9 +144,8 @@ The arguments after the name are x, y, width and height. The pictures in use:
 `chat-tall-button` (the same arrow of the tall panel, at 382 6), `game-menu-gear` (the gear
 of the top bar after Escape, at 878 13, 24 by 24), `mount-box` (the reward box in the bag, at
 662 196, 30 by 30), `craft-button` (the lit CRAFT button of a station, at 1000 585, 130 by
-32; OCR cannot read its spaced letters), `play-button` (PLAY on character select, at
-1040 605, 140 by 38; OCR misses it too) and `loading-emblem` (the emblem of the loading screen,
-at 52 550, 90 by 90).
+32; OCR cannot read its spaced letters) and `play-button` (PLAY on character select, at
+1040 605, 140 by 38; OCR misses it too).
 
 Click steps hold the press by default. A bag item, a recipe and a craft result button need a
 quick click instead (`quick = true`; Observed 2026-12-10). A `region = [x, y, width, height]`
