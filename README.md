@@ -181,7 +181,8 @@ and the dialog buttons), fights or gathers. A fight finds the mob's nameplate on
 (`hcbot/nameplate.py`: a red health bar with a thin gray line, and the name over it), turns
 to it, steps toward it and swings the light attack. It hits the most hurt mob in view first,
 waits 1 s after each turn (a plate fades in), and stops only after a full look round with no
-plate. A plan line it
+plate. It keeps one full shot of its last look and a small JPEG of every look
+(`looks/hunt-<role>-<hunt>-<look>.jpg`, about 17 KB each). A plan line it
 cannot play (craft, equip, an item with no place) stops the step as `cannot yet`. A line with a
 place that three plays did not change stops the step as `failed`. In teleport mode a walk that
 fails `!tp`s onto the goal.

@@ -150,7 +150,9 @@ def gear_picture():
     return picture
 
 
-def play(plan, display=None, body=None, answers=None, travel="teleport", actors=None):
+def play(plan, display=None, body=None, answers=None, travel="teleport", actors=None,
+         looks=None):
+    """Runs `plan` with fakes. `looks`, when given, gets (name, size) of each saved look shot."""
     display = display or FakeDisplay()
     body = body or FakeBody()
     actors = actors or {"main": Actor(display, body)}
@@ -164,6 +166,10 @@ def play(plan, display=None, body=None, answers=None, travel="teleport", actors=
                       walk_map=WalkMap(), sleep=lambda seconds: None, pictures=pictures)
         lines = [json.loads(line) for line in run_file.read_text().splitlines()]
         shots = sorted(path.name for path in (Path(folder) / "shots").iterdir() if path.is_file())
+        if looks is not None:
+            for path in sorted((Path(folder) / "shots" / "looks").iterdir()):
+                with Image.open(path) as image:
+                    looks.append((path.name, image.size))
     return records, lines, shots, display, body, asker
 
 
@@ -666,6 +672,19 @@ class QuestTest(unittest.TestCase):
         self.assertAlmostEqual(body.turns[0], heading_offset(845 + 155 / 2), places=2)
         self.assertIn(("hold", "w", 0.4), display.inputs)
         self.assertIn(("press", "mouse1"), display.inputs)
+
+    def test_a_hunt_keeps_one_full_shot_and_a_small_record_of_each_look(self):
+        # Observed 2026-12-10: a full 1280x720 PNG of each look made one quest run 211 MB.
+        plans = [{"status": "running", "plan.t1": "kill CK_Boar_10WS10 1 at 5.0 0.0 0.0"},
+                 NOT_RUNNING]
+        looks = []
+        play(scenario(QUEST), display=FakeDisplay(frame_with_plates(("WILD BOAR", 600, 300, 155))),
+             answers={"questplan": plans, "queststate": [DONE_STATE]}, looks=looks)
+        hunt = [(name, size) for name, size in looks if name.startswith("hunt")]
+        self.assertEqual([name for name, size in hunt if size == FRAME], ["hunt-main.png"])
+        records = [size for name, size in hunt if name.endswith(".jpg")]
+        self.assertEqual(len(records), 30)
+        self.assertEqual(set(records), {(FRAME[0] // 4, FRAME[1] // 4)})
 
     def test_a_plate_that_goes_out_of_view_is_looked_for_again(self):
         # Observed live 2026-12-10: a hit boar ran under the camera and its plate went; the hunt

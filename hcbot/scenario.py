@@ -113,6 +113,11 @@ WHERE_KEYS = ("x", "y", "z")
 LOOK_POLL_S = 0.5
 LOOK_FOLDER = "looks"
 SHOT_SUFFIX = ".png"
+# A hunt looks many times; each look is read from one full shot, and only a small JPEG record of
+# it is kept (a full PNG of each look made one quest run 211 MB, Observed 2026-12-10).
+RECORD_SHRINK = 4
+RECORD_SUFFIX = ".jpg"
+RECORD_QUALITY = 80
 NOT_FILE_NAME = re.compile(r"[^A-Za-z0-9]+")
 
 SAY, TRAVEL, WALK_TO, PRESS = "say", "travel", "walk_to", "press"
@@ -710,9 +715,14 @@ class _Runner:
         self.sleep(PLATE_SETTLE_S)
         seen = False
         empty_looks = 0
+        path = self.shots / LOOK_FOLDER / f"hunt-{role}{SHOT_SUFFIX}"
         for round_index in range(HUNT_ROUNDS):
-            path = self.shots / LOOK_FOLDER / f"hunt-{role}-{self.hunts}-{round_index}{SHOT_SUFFIX}"
-            plate = pick_nameplate(find_nameplates(capture(actor.display, path)), words)
+            image = capture(actor.display, path)
+            record = path.with_name(f"hunt-{role}-{self.hunts}-{round_index}{RECORD_SUFFIX}")
+            image.convert("RGB").resize((image.width // RECORD_SHRINK,
+                                         image.height // RECORD_SHRINK)).save(
+                record, quality=RECORD_QUALITY)
+            plate = pick_nameplate(find_nameplates(image), words)
             facing = actor.body.facing(actor.body.pose())
             if plate is None:
                 if empty_looks == LOOK_WAYS:
